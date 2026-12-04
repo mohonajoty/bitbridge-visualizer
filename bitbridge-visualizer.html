@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BitBridge · Reliability Simulator</title>
+<style>
+:root{--bg:#f2f7f4;--card:#fff;--ink:#0e2218;--mut:#5a6e63;--line:#d8e5dd;--g:#0a8f4e;--g2:#14c46f;--bad:#e5484d;--warn:#e08a00;--cell:#eef5f0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07120c;--card:#0f1f16;--ink:#e6f4ec;--mut:#8aab98;--line:#1d3426;--g:#19c46f;--g2:#5af0a4;--bad:#ff6369;--warn:#ffb224;--cell:#15291d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#07120c;--card:#0f1f16;--ink:#e6f4ec;--mut:#8aab98;--line:#1d3426;--g:#19c46f;--g2:#5af0a4;--bad:#ff6369;--warn:#ffb224;--cell:#15291d;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:16px}
+.hero{border-radius:20px;padding:28px 26px;color:#fff;background:radial-gradient(900px 300px at 85% -20%,#2be08a66,transparent),linear-gradient(135deg,#06502c,#0a8f4e 60%,#12b866);position:relative;overflow:hidden}
+.hero h1{margin:0;font-size:clamp(26px,5vw,40px);letter-spacing:-.02em}.hero p{margin:6px 0 0;opacity:.9;max-width:640px}
+.tag{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:#ffffff26;border-radius:99px;padding:3px 12px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:16px;margin-top:16px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h3{margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+label{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:12px}label b{color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--g)}
+textarea{width:100%;border:1px solid var(--line);background:var(--cell);color:var(--ink);border-radius:10px;padding:8px;font:inherit;resize:vertical}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:11px 14px;cursor:pointer;background:linear-gradient(135deg,var(--g),var(--g2));color:#fff;width:100%;margin-top:14px}
+button.s{background:var(--cell);color:var(--ink);border:1px solid var(--line);margin-top:8px}button:disabled{opacity:.55;cursor:wait}
+.scene{display:flex;align-items:center;gap:10px}
+.node{flex:0 0 92px;text-align:center;border-radius:14px;padding:12px 4px;background:var(--cell);border:1px solid var(--line);font-size:12px;font-weight:600}
+.node i{display:block;font-style:normal;font-size:26px}
+.track{flex:1;height:84px;position:relative;border-radius:14px;background:repeating-linear-gradient(90deg,var(--cell) 0 14px,transparent 14px 28px);border:1px dashed var(--line);overflow:hidden}
+.track:before{content:"NOISY CHANNEL";position:absolute;top:6px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:.2em;color:var(--mut)}
+.pkt{position:absolute;top:30px;left:0;width:54px;height:26px;border-radius:8px;background:var(--g);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;box-shadow:0 4px 14px #0a8f4e55}
+.pkt.hit{background:var(--bad);box-shadow:0 4px 14px #e5484d66}.pkt.ack{width:34px;height:34px;border-radius:50%;top:26px;font-size:11px}
+.row{display:flex;flex-wrap:wrap;gap:3px;margin:6px 0;min-height:26px}
+.row span{font:600 11px ui-monospace,Consolas,monospace;background:var(--cell);border:1px solid var(--line);border-radius:5px;padding:3px 4px}
+.row .h{border-color:var(--g);color:var(--g)}.row .c{background:#e0850022;border-color:var(--warn);color:var(--warn)}.row .x{background:var(--bad);color:#fff;border-color:var(--bad)}
+.cap{font-size:12px;color:var(--mut);margin-top:10px}
+.chip{display:inline-block;margin-top:12px;padding:6px 14px;border-radius:99px;font-weight:700;font-size:13px;background:var(--cell);border:1px solid var(--line)}
+.chip.ok{background:#0a8f4e22;color:var(--g);border-color:var(--g)}.chip.no{background:#e5484d22;color:var(--bad);border-color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.stat small{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.stat div{font-size:24px;font-weight:800;letter-spacing:-.02em}.stat.bad div{color:var(--bad)}.stat.good div{color:var(--g)}
+#log{max-height:170px;overflow:auto;font:12px/1.6 ui-monospace,Consolas,monospace;color:var(--mut)}#log p{margin:0;border-bottom:1px solid var(--line);padding:2px 0}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px}
+footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0}
+@keyframes bg{0%{background-position:0 50%}50%{background-position:100% 50%}100%{background-position:0 50%}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+body{background:radial-gradient(700px 420px at 0 0,#0ea5e922,transparent),radial-gradient(700px 420px at 100% 35%,#ec489922,transparent),radial-gradient(600px 400px at 30% 100%,#8b5cf622,transparent),var(--bg);background-attachment:fixed}
+.hero{background:linear-gradient(120deg,#06502c,#0a8f4e,#0ea5e9,#7c3aed,#ec4899,#f59e0b,#0a8f4e);background-size:400% 400%;animation:bg 14s ease infinite;box-shadow:0 14px 50px #7c3aed33}
+.hero h1{text-shadow:0 0 30px #ffffff88}
+.card h3{background:linear-gradient(90deg,#0ea5e9,#8b5cf6,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+.card{box-shadow:0 8px 30px #0ea5e911}
+.pkt{background:linear-gradient(135deg,#0ea5e9,#8b5cf6);box-shadow:0 0 22px #8b5cf6aa}.pkt.ack{background:linear-gradient(135deg,#10b981,#84cc16);box-shadow:0 0 20px #10b981aa}.pkt.hit,.pkt.ack.hit{background:linear-gradient(135deg,#ef4444,#f59e0b);box-shadow:0 0 22px #ef4444aa}
+.node{background:linear-gradient(160deg,var(--cell),transparent);box-shadow:0 0 18px #0ea5e922}
+.stat{border-top:3px solid var(--a,var(--line))}.stat:nth-child(1){--a:#0ea5e9}.stat:nth-child(2){--a:#f59e0b}.stat:nth-child(3){--a:#ef4444}.stat:nth-child(4){--a:#10b981}.stat:nth-child(5){--a:#ec4899}.stat:nth-child(6){--a:#8b5cf6}.stat:nth-child(7){--a:#14b8a6}.stat:nth-child(8){--a:#22c55e}.stat:nth-child(9){--a:#eab308}
+.shake{animation:shake .35s}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+.bar{height:12px;border-radius:9px;background:var(--cell);margin-top:14px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0ea5e9,#8b5cf6,#ec4899,#f59e0b);transition:width .4s}
+.tape{display:flex;flex-wrap:wrap;gap:3px;min-height:16px}.tape span{width:15px;height:15px;border-radius:4px;animation:pop .3s}
+.pre{display:flex;gap:6px}
+.dv{font:700 14px/1.7 ui-monospace,Consolas,monospace;white-space:pre;overflow-x:auto;margin-top:10px}.dv i{font-style:normal;display:block;animation:pop .35s both}.dv .g{color:#ec4899}.dv .r{color:#10b981}.dv .d{color:var(--mut);font-weight:400}
+.bits{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.bit{width:46px;text-align:center;border-radius:10px;padding:6px 0;background:var(--cell);border:1px solid var(--line);animation:pop .4s both}.bit b{display:block;font:800 20px ui-monospace,Consolas,monospace}.bit small{font-size:10px;color:var(--mut)}.bit.on{background:linear-gradient(160deg,#0ea5e9,#8b5cf6,#ec4899);color:#fff;border-color:transparent;box-shadow:0 0 16px #8b5cf6aa}.bit.on small{color:#fffc}
+.num{flex:1;min-width:0;border:1px solid var(--line);background:var(--cell);color:var(--ink);border-radius:10px;padding:8px 12px;font:700 18px ui-monospace,Consolas,monospace}select.num{flex:0 0 90px;font-size:14px}
+.stp{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.stp span{font:12px ui-monospace,Consolas,monospace;background:var(--cell);border:1px solid var(--line);border-radius:8px;padding:3px 8px}.stp b{color:#ec4899}.pre button{margin-top:6px;padding:9px 4px;font-size:13px}
+</style></head>
+<body><div class="wrap">
+<div class="hero"><span class="tag">CSE 312 · Data Communication Lab</span>
+<h1>BitBridge</h1><p>Smart Data Transmission &amp; Reliability Simulator — watch CRC-16 error detection and Stop-and-Wait ARQ fight channel noise, frame by frame.</p></div>
+
+<div class="card" style="margin-top:16px"><h3>Number → Bits converter</h3>
+<div class="pre"><input id="num" class="num" type="number" min="0" max="4294967295" value="45" placeholder="Enter a number"><select id="w" class="num"><option value="8">8-bit</option><option value="16">16-bit</option><option value="32">32-bit</option></select></div>
+<div id="cvo"></div></div>
+<div class="grid">
+<div class="card"><h3>Simulation controls</h3>
+<button id="tm" class="s" style="margin:0 0 8px">🔤 Input mode: TEXT (click for BINARY)</button>
+<textarea id="msg" rows="3" maxlength="2000">BitBridge delivers data reliably over a noisy channel.</textarea>
+<label>Noise probability <b id="vn">0.010</b></label><input id="noise" type="range" min="0" max="0.05" step="0.001" value="0.01">
+<label>Payload bytes / frame <b id="vp">12</b></label><input id="pay" type="range" min="4" max="32" step="1" value="12">
+<label>Max retransmissions <b id="vr">8</b></label><input id="retry" type="range" min="0" max="20" step="1" value="8">
+<label>ACK/NAK loss <b id="vf">0.00</b></label><input id="fb" type="range" min="0" max="0.6" step="0.05" value="0">
+<label>Burst error length <b id="vb">1</b></label><input id="bur" type="range" min="1" max="16" step="1" value="1">
+<label>Animation speed <b id="vs">3×</b></label><input id="spd" type="range" min="1" max="6" step="1" value="3">
+<button id="run">▶ Run simulation</button><button id="re" class="s">↻ New random seed</button>
+<div class="cap">Quick presets</div><div class="pre"><button class="s" data-p="0,12,8,0">😌 Calm</button><button class="s" data-p="0.01,12,8,0.1">🌦 Noisy</button><button class="s" data-p="0.03,8,12,0.3">⛈ Storm</button></div>
+<button id="bm" class="s">🔢 Show bits</button></div>
+
+<div>
+<div class="card"><h3>Live transmission</h3>
+<div class="scene"><div class="node"><i>💻</i>SENDER</div><div class="track" id="trk"></div><div class="node"><i>🖥️</i>RECEIVER</div></div>
+<div class="cap">Sent frame &nbsp;<small>(<span style="color:var(--g)">ID·LEN</span> · payload · <span style="color:var(--warn)">CRC-16</span>)</small></div><div class="row" id="tx"></div>
+<div class="cap">Received after noise &nbsp;<small>(red = flipped)</small></div><div class="row" id="rx"></div>
+<span class="chip" id="chip">Press Run to start</span>
+<div class="cap" id="crcl"></div><div class="bar"><i id="pb"></i></div>
+<div class="cap">Attempt tape <small>(green = ACK · red = NAK · amber = feedback lost)</small></div><div class="tape" id="tape"></div></div>
+<div class="stats" id="stats"></div>
+</div></div>
+
+<div class="two">
+<div class="card"><h3>Event log</h3><div id="log"></div></div>
+<div class="card"><h3>Retransmissions vs noise</h3><div id="chart"></div></div>
+</div>
+<div class="two"><div class="card"><h3>Outcome mix</h3><div id="donut"></div></div><div class="card"><h3>Cumulative BER per transmission</h3><div id="spark"></div></div></div>
+<div class="card" style="margin-top:16px"><h3>🏁 Protocol race — completion time (lower is faster)</h3>
+<div class="two" style="margin-top:0"><div><label>Window size <b id="vw">4</b></label><input id="rw" type="range" min="1" max="8" value="4"></div><div><label>Round-trip delay (slots) <b id="vq">4</b></label><input id="rr" type="range" min="0" max="10" value="4"></div></div>
+<div id="race"></div><div class="cap">Average of 15 random runs per noise level. Uses your message, payload, retry and burst settings. Missing bar = every run failed.</div></div>
+<div class="card" style="margin-top:16px"><h3>🧮 CRC long division, step by step</h3>
+<div class="pre"><input id="cd" class="num" value="1101011011" aria-label="data bits"><input id="cg" class="num" value="10011" style="flex:0 0 38%" aria-label="generator"></div>
+<div class="cap">Left: data bits · Right: generator polynomial (10011 = x⁴ + x + 1). Every pink line is one XOR step.</div><div class="dv" id="cdo"></div></div>
+<div class="card" style="margin-top:16px"><h3>⏱ Timeline diagram (last run)</h3><div id="tl"><p class="cap">Run a simulation to draw the sender/receiver time diagram.</p></div></div>
+<footer>Pure browser simulation · CRC-16-CCITT (0x1021) · Stop-and-Wait ARQ</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let seed=Math.floor(Math.random()*1e6)+1,busy=false;
+function crc16(b){let c=0xFFFF;for(const x of b){c^=x<<8;for(let i=0;i<8;i++)c=(c&0x8000?(c<<1)^0x1021:c<<1)&0xFFFF}return c}
+function mk(id,p){const f=[id&255,p.length,...p],c=crc16(f);return[...f,c>>8,c&255]}
+function rng(s){s=s>>>0||1;return()=>{s=(s^(s<<13))>>>0;s=(s^(s>>>17))>>>0;s=(s^(s<<5))>>>0;return s/4294967296}}
+function sim(bytes,o){
+ const r=rng(o.seed),ev=[],rx=[];let exp=0,fail=false;const n=Math.ceil(bytes.length/o.pay);
+ for(let i=0;i<n&&!fail;i++){const tx=mk(i,bytes.slice(i*o.pay,(i+1)*o.pay));let ok=false,a=0;
+  while(!ok){if(a>o.retry){fail=true;ev.push({i,abort:1});break}a++;
+   const rv=tx.slice(),fl=[],T=rv.length*8;for(let k=0;k<T;k++)if(r()<o.noise){for(let j=0;j<o.burst&&k<T;j++,k++){rv[k>>3]^=0x80>>(k&7);fl.push(k>>3)}k--}
+   let res='bad';const cr=((rv[rv.length-2]<<8)|rv[rv.length-1])===crc16(rv.slice(0,-2));
+   if(cr&&rv[1]===rv.length-4){if(rv[0]===exp){res='new';exp=(exp+1)&255;rx.push(...rv.slice(2,-2))}else if(rv[0]===((exp-1)&255))res='dup'}
+   const pos=res!=='bad',lost=r()<o.fb;ev.push({i,a,tx,rv,fl,res,pos,lost,n});if(!lost&&pos)ok=true}}
+ return{ev,rx,n,fail}}
+function params(){return{noise:+$('noise').value,pay:+$('pay').value,retry:+$('retry').value,fb:+$('fb').value,burst:+$('bur').value,seed}}
+const enc=s=>[...new TextEncoder().encode(s)];let bin=false;
+function bytesOf(){const v=$('msg').value;if(!bin)return enc(v||'BitBridge');let s=v.replace(/[^01]/g,'');if(!s)s='01000010';while(s.length%8)s+='0';const a=[];for(let i=0;i<s.length&&a.length<512;i+=8)a.push(parseInt(s.substr(i,8),2));return a}
+function cells(el,arr,ref,flag){el.innerHTML=arr.map((v,k)=>{let c=k<2?'h':k>=arr.length-2?'c':'';if(flag&&ref&&v!==ref[k])c='x';return`<span class="${c}">${bm?v.toString(2).padStart(8,'0'):v.toString(16).padStart(2,'0').toUpperCase()}</span>`}).join('')}
+let S,H=[],bm=false;function reset(){S={tx:0,retx:0,corr:0,det:0,und:0,lost:0,bits:0,err:0,del:0};H=[];$('tape').innerHTML='';$('pb').style.width='0';$('crcl').textContent='';$('donut').innerHTML='';$('spark').innerHTML='';draw()}
+function draw(){const b=S.bits?S.err/S.bits:0,items=[['Transmissions',S.tx,''],['Retransmissions',S.retx,S.retx?'bad':''],['Corrupted frames',S.corr,S.corr?'bad':''],['Caught by CRC',S.det,'good'],['Undetected',S.und,S.und?'bad':''],['Bit errors',S.err,''],['Measured BER',b.toFixed(4),''],['Delivered',S.del,'good'],['Efficiency',(S.tx?S.del/S.tx*100:0).toFixed(0)+'%','']];
+ $('stats').innerHTML=items.map(([k,v,c])=>`<div class="stat ${c}"><small>${k}</small><div>${v}</div></div>`).join('')}
+function viz(e){if(e.lost)S.lost++;H.push(S.err/S.bits);
+ const t=document.createElement('span');t.style.background=e.lost?'#f59e0b':e.pos?'#10b981':'#ef4444';t.title='F'+e.i+' try '+e.a;$('tape').appendChild(t);
+ $('pb').style.width=(S.del/e.n*100)+'%';
+ const c=(e.rv[e.rv.length-2]<<8)|e.rv[e.rv.length-1],k=crc16(e.rv.slice(0,-2)),hx=v=>'0x'+v.toString(16).toUpperCase().padStart(4,'0');
+ $('crcl').innerHTML=`CRC received <b>${hx(c)}</b> · recomputed <b>${hx(k)}</b> → <b style="color:${c===k?'var(--g)':'var(--bad)'}">${c===k?'MATCH':'MISMATCH'}</b>`;
+ if(e.fl.length){const s=$('trk');s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake')}
+ const a=S.del-S.und,b=S.det,u=S.und,l=S.lost,T=Math.max(1,a+b+u+l),cols=['#10b981','#0ea5e9','#ef4444','#f59e0b'],labs=['Accepted clean','Caught by CRC','Undetected','Feedback lost'],vals=[a,b,u,l],R=54,C=2*Math.PI*R;let off=0;
+ $('donut').innerHTML='<svg viewBox="0 0 330 150"><g transform="rotate(-90 75 75)"><circle cx="75" cy="75" r="54" fill="none" stroke="var(--cell)" stroke-width="22"/>'+vals.map((v,i)=>{const d=v/T*C,s=`<circle cx="75" cy="75" r="${R}" fill="none" stroke="${cols[i]}" stroke-width="22" stroke-dasharray="${d} ${C-d}" stroke-dashoffset="${-off}"/>`;off+=d;return s}).join('')+`</g><text x="75" y="81" text-anchor="middle" style="font-size:20px;font-weight:800;fill:var(--ink)">${a+b+u+l}</text>`+labs.map((x,i)=>`<rect x="165" y="${28+i*28}" width="13" height="13" rx="3" fill="${cols[i]}"/><text x="186" y="${39+i*28}">${x}: ${vals[i]}</text>`).join('')+'</svg>';
+ const m=Math.max(.001,...H),W=330,Hh=130,pts=H.map((v,i)=>`${10+i*(W-20)/Math.max(1,H.length-1)},${Hh-15-v/m*(Hh-38)}`).join(' ');
+ $('spark').innerHTML=`<svg viewBox="0 0 ${W} ${Hh}"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#0ea5e9"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><polyline points="${pts}" fill="none" stroke="url(#lg)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><text x="10" y="14">peak ${m.toFixed(4)}</text><text x="${W-10}" y="${Hh-2}" text-anchor="end">transmissions →</text></svg>`}
+function boom(){for(let i=0;i<70;i++){const d=document.createElement('div');d.style.cssText=`position:fixed;left:50%;top:35%;width:9px;height:9px;border-radius:2px;pointer-events:none;z-index:9;background:hsl(${Math.random()*360} 90% 60%)`;document.body.appendChild(d);const x=(Math.random()-.5)*800,y=(Math.random()-.8)*450;d.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${x}px,${y+450}px) rotate(${Math.random()*720}deg)`,opacity:0}],{duration:1400+Math.random()*900,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>d.remove()}}
+function log(t){const p=document.createElement('p');p.textContent=t;$('log').prepend(p)}
+async function fly(cls,txt,fromLeft,ms,hit){const p=document.createElement('div');p.className='pkt '+cls;p.textContent=txt;const t=$('trk');t.appendChild(p);
+ const w=t.clientWidth-(cls.includes('ack')?34:54),a=fromLeft?0:w,z=fromLeft?w:0;p.style.left=a+'px';p.getBoundingClientRect();
+ p.style.transition=`left ${ms}ms linear`;p.style.left=z+'px';await sleep(ms/2);if(hit)p.classList.add('hit');await sleep(ms/2);return p}
+async function run(){if(busy)return;busy=true;$('run').disabled=true;$('log').innerHTML='';
+ const text=$('msg').value||'BitBridge';const o=params(),R=sim(bytesOf(),o),ms=900/(+$('spd').value);reset();
+ for(const e of R.ev){
+  if(e.abort){$('chip').className='chip no';$('chip').textContent='Retry limit exceeded — transmission aborted';log(`Frame ${e.i}: retry limit exceeded, aborted`);break}
+  cells($('tx'),e.tx);$('rx').innerHTML='';$('chip').className='chip';$('chip').textContent=`Frame ${e.i+1}/${e.n} · attempt ${e.a}`;
+  const p=await fly('','F'+e.i,true,ms,e.fl.length>0);cells($('rx'),e.rv,e.tx,true);
+  S.tx++;if(e.a>1)S.retx++;S.bits+=e.tx.length*8;S.err+=e.fl.length;if(e.fl.length)S.corr++;
+  if(e.res==='new'){S.del++;if(e.fl.length)S.und++}else if(e.res==='bad'&&e.fl.length)S.det++;
+  const msg=e.res==='bad'?'CRC mismatch → NAK':e.res==='dup'?'duplicate discarded → ACK':'CRC OK → ACK';
+  $('chip').className='chip '+(e.pos?'ok':'no');$('chip').textContent=msg+(e.lost?' (lost!)':'');draw();viz(e);
+  log(`F${e.i} try ${e.a}: ${e.fl.length} bit(s) flipped · ${msg}${e.lost?' · feedback LOST, timeout':''}`);
+  p.remove();await sleep(ms/3);
+  const ak=await fly('ack '+(e.pos?'':'hit'),e.pos?'ACK':'NAK',false,ms*.7,false);if(e.lost)ak.style.opacity=.15;await sleep(ms/4);ak.remove()}
+ if(!R.fail){const src=bytesOf(),got=bin?R.rx.map(x=>x.toString(2).padStart(8,'0')).join(' '):new TextDecoder().decode(new Uint8Array(R.rx)),ok=R.rx.length===src.length&&R.rx.every((x,i)=>x===src[i]);$('chip').className='chip '+(ok?'ok':'no');
+  $('chip').textContent=ok?'✔ Message delivered intact: “'+got.slice(0,60)+(got.length>60?'…':'')+'”':'Delivered with undetected errors';}
+ sweep();timeline(R);if(!R.fail)boom();busy=false;$('run').disabled=false}
+function crcDiv(){const d=$('cd').value.replace(/[^01]/g,''),g=$('cg').value.replace(/[^01]/g,''),o=$('cdo');
+ if(!d||d.length>40||g.length<2||g[0]!=='1'){o.innerHTML='<i class="d">Enter data bits (max 40) and a generator that starts with 1 (at least 2 bits)</i>';return}
+ const r=g.length-1,a=[...d+'0'.repeat(r)].map(Number);let L=`<i>${a.join('')}   <span class="d">← data + ${r} zero bits</span></i>`,k=0;
+ for(let i=0;i<d.length;i++)if(a[i]){L+=`<i class="g" style="animation-delay:${k*120}ms">${' '.repeat(i)}${g}   <span class="d">← XOR generator at bit ${i}</span></i>`;for(let j=0;j<g.length;j++)a[i+j]^=+g[j];L+=`<i style="animation-delay:${k*120+60}ms">${a.join('')}</i>`;k++}
+ const rem=a.slice(d.length).join(''),b=[...d+rem].map(Number);for(let i=0;i<=b.length-g.length;i++)if(b[i])for(let j=0;j<g.length;j++)b[i+j]^=+g[j];
+ const z=b.slice(-r).every(x=>!x);
+ o.innerHTML=L+`<i class="r" style="animation-delay:${k*120+150}ms">CRC remainder = ${rem}  → transmit ${d}${rem}</i><i class="r" style="animation-delay:${k*120+250}ms">Receiver divides the codeword: remainder ${b.slice(-r).join('')} ${z?'✔ no error detected':'✖ error'}</i>`}
+function timeline(R){const E=R.ev.filter(e=>!e.abort).slice(0,14);if(!E.length)return;const H=50+E.length*34,xs=90,xr=370;
+ let g=`<text x="${xs}" y="14" text-anchor="middle" style="font-weight:700">SENDER</text><text x="${xr}" y="14" text-anchor="middle" style="font-weight:700">RECEIVER</text><line x1="${xs}" y1="22" x2="${xs}" y2="${H-8}" stroke="var(--line)" stroke-width="3"/><line x1="${xr}" y1="22" x2="${xr}" y2="${H-8}" stroke="var(--line)" stroke-width="3"/>`;
+ E.forEach((e,i)=>{const y=32+i*34,ye=y+14,c=e.fl.length?'#ef4444':'#0ea5e9',ac=e.lost?'#f59e0b':e.pos?'#10b981':'#ef4444',xe=e.lost?(xs+xr)/2:xs;
+  g+=`<line x1="${xs}" y1="${y}" x2="${xr}" y2="${ye}" stroke="${c}" stroke-width="2.5"/><circle cx="${xr}" cy="${ye}" r="4" fill="${c}"/><text x="${(xs+xr)/2}" y="${y+3}" text-anchor="middle" style="fill:${c}">F${e.i} try ${e.a}${e.fl.length?' ✖ '+e.fl.length+' bit(s) flipped':''}</text>`;
+  g+=`<line x1="${xr}" y1="${ye+2}" x2="${xe}" y2="${y+30}" stroke="${ac}" stroke-width="2.5" ${e.lost?'stroke-dasharray="5 4"':''}/><circle cx="${xe}" cy="${y+30}" r="4" fill="${ac}"/><text x="${xr+8}" y="${ye+12}" style="fill:${ac}">${e.lost?'lost':e.pos?'ACK':'NAK'}</text>`});
+ $('tl').innerHTML=`<svg viewBox="0 0 460 ${H}">${g}</svg>`+(R.ev.filter(e=>!e.abort).length>E.length?'<div class="cap">Showing the first 14 transmissions.</div>':'')}
+function okf(d,i,o,r){const tx=mk(i,d.slice(i*o.pay,(i+1)*o.pay)),rv=tx.slice(),T=rv.length*8;for(let k=0;k<T;k++)if(r()<o.noise){for(let j=0;j<o.burst&&k<T;j++,k++)rv[k>>3]^=0x80>>(k&7);k--}return(((rv[rv.length-2]<<8)|rv[rv.length-1])===crc16(rv.slice(0,-2)))&&rv[1]===rv.length-4&&rv[0]===(i&255)}
+function proto(kind,d,o,W,R,r){const n=Math.ceil(d.length/o.pay),f=new Array(n).fill(0),a=new Array(n).fill(false);let t=0,base=0;
+ if(kind==='sw'){for(let i=0;i<n;i++)for(;;){t+=1+R;if(okf(d,i,o,r))break;if(++f[i]>o.retry)return -1}return t}
+ while(base<n){const hi=Math.min(base+W,n),k=hi-base;
+  if(kind==='gbn'){let bad=k;for(let j=0;j<k;j++)if(bad===k&&!okf(d,base+j,o,r))bad=j;t+=k+R;base+=bad;if(bad<k&&++f[base]>o.retry)return -1}
+  else{let s=0;for(let i=base;i<hi;i++)if(!a[i]){s++;if(okf(d,i,o,r))a[i]=true;else if(++f[i]>o.retry)return -1}t+=s+R;while(base<n&&a[base])base++}}
+ return t}
+function race(){const o=params(),d=bytesOf(),W=+$('rw').value,R=+$('rr').value,lv=[0,.002,.005,.01,.02,.03],K=['sw','gbn','sr'],col=['#ef4444','#0ea5e9','#10b981'],nm=['Stop-and-Wait','Go-Back-N','Selective Repeat'];
+ const res=lv.map((n,li)=>K.map(k=>{let s=0,c=0;for(let t=0;t<15;t++){const v=proto(k,d,{...o,noise:n},W,R,rng(seed+t*977+li*31));if(v>=0){s+=v;c++}}return c?s/c:null}));
+ const mx=Math.max(1,...res.flat().filter(x=>x!==null)),Wd=460,H=250;
+ let g=nm.map((x,i)=>`<rect x="${12+i*140}" y="6" width="12" height="12" rx="3" fill="${col[i]}"/><text x="${30+i*140}" y="16">${x}</text>`).join('');
+ res.forEach((row,li)=>{const x0=16+li*74;row.forEach((v,i)=>{const bx=x0+i*22;if(v===null)g+=`<text x="${bx+9}" y="205" text-anchor="middle" style="fill:${col[i]}">✖</text>`;else{const h=v/mx*150;g+=`<rect x="${bx}" y="${200-h}" width="19" height="${h}" rx="5" fill="${col[i]}"/><text x="${bx+9}" y="${194-h}" text-anchor="middle" style="font-size:9px">${Math.round(v)}</text>`}});g+=`<text x="${x0+32}" y="222" text-anchor="middle">${lv[li]}</text>`});
+ g+=`<text x="${Wd/2}" y="243" text-anchor="middle">per-bit noise probability → time in slots</text>`;
+ $('race').innerHTML=`<svg viewBox="0 0 ${Wd} ${H}">${g}</svg>`}
+function sweep(){race();const lv=[0,.002,.005,.01,.02,.03,.04,.05],d=bytesOf(),o=params();
+ const rs=lv.map(n=>{const R=sim(d,{...o,noise:n});return{n,r:R.ev.filter(e=>e.a>1).length,f:R.fail}}),mx=Math.max(1,...rs.map(x=>x.r)),W=420,H=220;
+ $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}">`+rs.map((x,i)=>{const h=x.r/mx*150,bx=18+i*50;return`<rect x="${bx}" y="${180-h}" width="34" height="${h}" rx="6" fill="${x.f?'var(--bad)':'var(--g)'}"/><text x="${bx+17}" y="${174-h}" text-anchor="middle">${x.r}</text><text x="${bx+17}" y="200" text-anchor="middle">${x.n}</text>`}).join('')+`<text x="${W/2}" y="216" text-anchor="middle">per-bit noise probability (red = transmission failed)</text></svg>`}
+for(const[i,v,f]of[['noise','vn',x=>(+x).toFixed(3)],['pay','vp',x=>x],['retry','vr',x=>x],['fb','vf',x=>(+x).toFixed(2)],['bur','vb',x=>x],['spd','vs',x=>x+'×']])$(i).oninput=()=>{$(v).textContent=f($(i).value);if(i!=='spd')sweep()};
+$('msg').oninput=sweep;$('run').onclick=run;$('re').onclick=()=>{seed=Math.floor(Math.random()*1e6)+1;sweep();run()};
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const[p,y,r,f]=b.dataset.p.split(',');$('noise').value=p;$('pay').value=y;$('retry').value=r;$('fb').value=f;['noise','pay','retry','fb'].forEach(i=>$(i).oninput())});
+$('bm').onclick=()=>{bm=!bm;$('bm').textContent=bm?'🔡 Show hex':'🔢 Show bits'};
+$('tm').onclick=()=>{bin=!bin;$('tm').textContent=bin?'🔢 Input mode: BINARY (click for TEXT)':'🔤 Input mode: TEXT (click for BINARY)';$('msg').value=bin?'01000010 01101001 01110100 01000010 01110010 01101001 01100100 01100111 01100101':'BitBridge delivers data reliably over a noisy channel.';sweep()};
+function conv(){let n=Math.floor(+$('num').value);const o=$('cvo');if(!(n>=0)||n>4294967295){o.innerHTML='<p class="cap">Enter a whole number from 0 to 4294967295</p>';return}
+ let w=+$('w').value;const need=n.toString(2).length;if(need>w)w=need<=8?8:need<=16?16:32;
+ const b=n.toString(2).padStart(w,'0'),on=[];
+ const boxes=[...b].map((x,i)=>{const pv=2**(w-1-i);if(x==='1')on.push(pv);return`<div class="bit ${x==='1'?'on':''}" style="animation-delay:${i*35}ms;${i%8===7?'margin-right:12px':''}"><small>${pv}</small><b>${x}</b></div>`}).join('');
+ let st='',q=n;if(n===0)st='<span>0 ÷ 2 = 0 r <b>0</b></span>';while(q>0){st+=`<span>${q} ÷ 2 = ${Math.floor(q/2)} r <b>${q%2}</b></span>`;q=Math.floor(q/2)}
+ o.innerHTML=`<div class="bits">${boxes}</div><div class="cap">Bits glow where the place value is added: <b style="color:var(--ink)">${on.length?on.reverse().join(' + '):'0'} = ${n}</b></div><div class="cap">Binary <b style="color:var(--ink)">${b.match(/.{1,8}/g).join(' ')}</b> · Hex <b style="color:var(--ink)">0x${n.toString(16).toUpperCase()}</b> · Octal <b style="color:var(--ink)">${n.toString(8)}</b></div><div class="cap">Method: divide by 2, read remainders from last to first</div><div class="stp">${st}</div><button id="snd">🚀 Send these bits through the noisy channel</button>`;
+ $('snd').onclick=()=>{if(busy)return;if(!bin)$('tm').click();$('msg').value=b.match(/.{8}/g).join(' ');run();$('trk').scrollIntoView({behavior:'smooth',block:'center'})}}
+$('num').oninput=conv;$('w').onchange=conv;conv();
+$('rw').oninput=()=>{$('vw').textContent=$('rw').value;race()};$('rr').oninput=()=>{$('vq').textContent=$('rr').value;race()};
+$('cd').oninput=crcDiv;$('cg').oninput=crcDiv;crcDiv();
+reset();sweep();
+</script></body></html>
